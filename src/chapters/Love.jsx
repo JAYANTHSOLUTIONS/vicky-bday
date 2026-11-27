@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { asset } from "../art.js";
 import { st } from "./_shared.js";
 import { sfx } from "../sound.js";
@@ -12,7 +12,7 @@ const TONES = ["rose", "rose-pink", "rose-red", "rose-blush"]; // photo roses in
 const reduce = typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 // phase: "bloom" (tapping reasons) → "hiding" (bouquet fades) → "party" (fireworks + Happy Birthday) → "after"
-export default function Love({ C, toast }) {
+export default function Love({ C, toast, onFireworks }) {
   const reasons = C.reasons || [];
   const n = Math.min(reasons.length, theme.id === "car" ? 6 : SPOTS.length);
   const car = theme.id === "car";
@@ -23,6 +23,8 @@ export default function Love({ C, toast }) {
   const [phase, setPhase] = useState("bloom");
   const [closing, setClosing] = useState(false);
   const [round, setRound] = useState(0);
+  const [fireworksComplete, setFireworksComplete] = useState(false);
+  const onFireworksComplete = useCallback(() => setFireworksComplete(true), []);
   const timers = useRef([]);
   const finishTimers = useRef([]);
   const later = (fn, ms) => timers.current.push(setTimeout(fn, ms));
@@ -33,6 +35,8 @@ export default function Love({ C, toast }) {
   }, []);
 
   const celebrate = () => {
+    onFireworks?.();
+    setFireworksComplete(false);
     setClosing(false); setRound((r) => r + 1); setPhase("party");
     later(() => sfx.play("wind"), 1300); // sparkle as the words appear
   };
@@ -65,7 +69,7 @@ export default function Love({ C, toast }) {
   };
 
   const closeParty = () => {
-    if (closing) return;
+    if (closing || !fireworksComplete) return;
     setClosing(true);
     later(() => { setPhase("after"); setClosing(false); }, 650);
   };
@@ -128,12 +132,12 @@ export default function Love({ C, toast }) {
 
       {phase === "party" && (
         <div className={`finale ${closing ? "closing" : ""}`} onClick={closeParty} data-noswipe role="dialog" aria-label={F.title || "Happy Birthday"}>
-          <Fireworks key={round} reduce={reduce} />
+          <Fireworks key={round} reduce={reduce} onComplete={onFireworksComplete} />
           <div className="hb">
             {F.eyebrow && <p className="hb-eyebrow">{F.eyebrow}</p>}
             <h2 className="hb-title">{F.title || "Happy Birthday"}</h2>
             {F.subtitle && <p className="hb-sub">{F.subtitle}</p>}
-            <small className="hb-tap">Tap anywhere to continue</small>
+            <small className="hb-tap">{fireworksComplete ? "Tap anywhere to continue" : "Enjoy the fireworks"}</small>
           </div>
         </div>
       )}
