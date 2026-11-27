@@ -3,7 +3,7 @@ const Arrow = ({ d }) => (
 );
 
 // Floating glass dock: back · table grid · NEXT pill
-export default function Dock({ hidden, atTable, nextName, busy, onBack, onGrid, onNext, canBack, disableNext }) {
+export default function Dock({ hidden, atTable, nextName, busy, onBack, onGrid, onNext, canBack }) {
   return (
     <nav className={`dock ${hidden ? "hide" : ""}`} aria-label="Chapters">
       {!atTable && (
@@ -17,7 +17,7 @@ export default function Dock({ hidden, atTable, nextName, busy, onBack, onGrid, 
           <rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5" /><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5" />
         </svg>
       </button>
-      <button className={`next ${busy ? "busy" : ""}`} onClick={onNext} disabled={disableNext}>
+      <button className={`next ${busy ? "busy" : ""}`} onClick={onNext}>
         <span><small>{atTable ? "CONTINUE" : "NEXT"}</small><b>{nextName}</b></span>
         <Arrow d="M5 12h14m-6-6 6 6-6 6" />
       </button>
