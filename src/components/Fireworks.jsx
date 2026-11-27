@@ -7,7 +7,7 @@ const COLS = ["#ffd36e", "#ffb3c1", "#ff5c7a", "#fff4d6", "#f7a440", "#ffe9a8", 
 const CONF = ["#ffd36e", "#ff5c7a", "#ffb3c1", "#fff4d6", "#c99a3b", "#ff8fa3"];
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 
-export default function Fireworks({ reduce = false }) {
+export default function Fireworks({ reduce = false, onComplete }) {
   const ref = useRef(null);
 
   useEffect(() => {
@@ -101,12 +101,15 @@ export default function Fireworks({ reduce = false }) {
 
       const busy = rockets.length || sparks.length || confetti.length || now - start < 5000;
       if (busy) raf = requestAnimationFrame(frame);
-      else ctx.clearRect(0, 0, W, H);
+      else {
+        ctx.clearRect(0, 0, W, H);
+        onComplete?.();
+      }
     };
     raf = requestAnimationFrame(frame);
     window.addEventListener("resize", size);
     return () => { cancelAnimationFrame(raf); timers.forEach(clearTimeout); window.removeEventListener("resize", size); };
-  }, [reduce]);
+  }, [onComplete, reduce]);
 
   return <canvas ref={ref} className="fireworks" aria-hidden="true" />;
 }

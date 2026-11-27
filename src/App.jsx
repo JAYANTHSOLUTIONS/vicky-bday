@@ -50,9 +50,9 @@ export default function App() {
   const [cur, setCur] = useState(0);
   const [views, setViews] = useState([{ key: 0, idx: 0, state: "enter" }]);
   const [busy, setBusy] = useState(false);
-  const [fx, setFx] = useState(!reduce);
   const [engineOn, setEngineOn] = useState(false);
   const [lap, setLap] = useState(0); // counts chapter changes → the car drives another stretch
+  const [fireworksStarted, setFireworksStarted] = useState(false);
   const [soundOn, setSoundOn] = useState(C.sounds?.enabled !== false);
   const [toastMsg, setToastMsg] = useState({ text: "", on: false });
   const music = useMusic(PLAYLIST, C.music?.volume ?? 0.7);
@@ -63,11 +63,13 @@ export default function App() {
     clearTimeout(toastT.current);
     toastT.current = setTimeout(() => setToastMsg((t) => ({ ...t, on: false })), 1600);
   }, []);
+  const onFireworks = useCallback(() => setFireworksStarted(true), []);
 
   // chapter change: old view blurs out while the new one rises in
   const go = useCallback((n) => {
     n = Math.max(0, Math.min(LAST, n));
     if (n === curRef.current || busyRef.current) return;
+    if (CHAPTERS[n].id === "love") setFireworksStarted(false);
     busyRef.current = true; setBusy(true);
     if (curRef.current !== 0) setLap((l) => l + 1);
     if (curRef.current !== 0) sfx.play(n > curRef.current || (curRef.current === LAST && n === 1) ? "next" : "back");
@@ -122,23 +124,15 @@ export default function App() {
       {theme.id === "car"
         ? <Circuit pose={theme.cam[CHAPTERS[cur].id]} track={theme.track[CHAPTERS[cur].id]} running={engineOn || cur > 0} lap={lap} />
         : <Background pose={CHAPTERS[cur].pose} />}
-      <Petals on={fx} mode={theme.id === "car" ? "confetti" : "petals"} count={theme.id === "car" ? 14 : 16} />
+      <Petals on={!reduce} mode={theme.id === "car" ? "confetti" : "petals"} count={theme.id === "car" ? 14 : 16} />
 
       <header className="top">
-        <div className="badge">
-          <svg width="13" height="13" viewBox="0 0 24 24"><path d="M12 2l2.4 6.6L21 11l-6.6 2.4L12 20l-2.4-6.6L3 11l6.6-2.4z" fill="#fff" /></svg>
-          {C.badge}
-        </div>
         <div className="tools">
         <button className={`round music ${music.playing ? "on" : ""}`} onClick={toggleSound}
           title="Sound on / off" aria-label={soundOn ? "Turn sound off" : "Turn sound on"}>
           {music.playing
             ? <span className="eq" aria-hidden="true"><i /><i /><i /></span>
             : <svg viewBox="0 0 24 24" fill="none" stroke="#6b5750" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 18V5l11-2v13" /><circle cx="6" cy="18" r="3" /><circle cx="17" cy="16" r="3" />{!soundOn && <path d="M3 3l18 18" />}</svg>}
-        </button>
-        <button className="round" title="Petals on / off" aria-label={fx ? "Pause falling petals" : "Play falling petals"}
-          onClick={() => { sfx.play("toggle"); setFx(!fx); toast(theme.id === "car" ? (fx ? "Confetti paused" : "Confetti on") : (fx ? "Petals paused" : "Petals on")); }}>
-          <svg viewBox="0 0 24 24" fill="none" stroke="#6b5750" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 8h13l-3-3M20 16H7l3 3" /></svg>
         </button>
         </div>
       </header>
@@ -148,7 +142,7 @@ export default function App() {
           const ch = CHAPTERS[v.idx], Comp = ch.Comp;
           return (
             <section key={v.key} className={`view ${v.state} v-${ch.id}`} aria-label={ch.name}>
-              <Comp C={C} go={go} toast={toast} music={music} onStart={() => setEngineOn(true)} active={v.state === "enter"} chapters={CHAPTERS} />
+              <Comp C={C} go={go} toast={toast} music={music} onStart={() => setEngineOn(true)} onFireworks={onFireworks} active={v.state === "enter"} chapters={CHAPTERS} />
             </section>
           );
         })}
@@ -156,7 +150,8 @@ export default function App() {
 
       <Dock hidden={cur === 0} atTable={cur === LAST} busy={busy}
         nextName={cur === LAST ? CHAPTERS[1].name : CHAPTERS[cur + 1].name}
-        canBack={cur > 1} onBack={back} onGrid={() => go(LAST)} onNext={next} />
+        canBack={cur > 1} onBack={back} onGrid={() => go(LAST)} onNext={next}
+        disableNext={theme.id === "car" && CHAPTERS[cur].id === "love" && !fireworksStarted} />
 
       <div className={`toast ${toastMsg.on ? "on" : ""}`} role="status">{toastMsg.text}</div>
     </main>

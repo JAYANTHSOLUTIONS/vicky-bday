@@ -44,7 +44,7 @@ export const CONFIG = {
   finale: {
     enabled: true,
     eyebrow: "Today is all about you",
-    title: "Happy Birthday",
+    title: "Happy Birthday Machi",
     subtitle: "Here's to your best year yet"
   },
 

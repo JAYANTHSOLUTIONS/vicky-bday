@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { asset } from "../art.js";
 import { st } from "./_shared.js";
 import { sfx } from "../sound.js";
@@ -13,7 +13,7 @@ const reduce = typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced
 const MAX_GEAR = 6;
 
 // phase: "bloom" (tapping reasons) → "hiding" (bouquet fades) → "party" (fireworks + Happy Birthday) → "after"
-export default function Love({ C, toast }) {
+export default function Love({ C, toast, onFireworks }) {
   const reasons = C.reasons || [];
   const car = theme.id === "car";
   const n = Math.min(reasons.length, car ? MAX_GEAR - 1 : SPOTS.length);
@@ -24,11 +24,20 @@ export default function Love({ C, toast }) {
   const [phase, setPhase] = useState("bloom");
   const [closing, setClosing] = useState(false);
   const [round, setRound] = useState(0);
+  const [fireworksComplete, setFireworksComplete] = useState(false);
+  const onFireworksComplete = useCallback(() => setFireworksComplete(true), []);
   const timers = useRef([]);
+  const finishTimers = useRef([]);
   const later = (fn, ms) => timers.current.push(setTimeout(fn, ms));
-  useEffect(() => () => timers.current.forEach(clearTimeout), []);
+  const finishLater = (fn, ms) => finishTimers.current.push(setTimeout(fn, ms));
+  useEffect(() => () => {
+    timers.current.forEach(clearTimeout);
+    finishTimers.current.forEach(clearTimeout);
+  }, []);
 
   const celebrate = () => {
+    onFireworks?.();
+    setFireworksComplete(false);
     setClosing(false); setRound((r) => r + 1); setPhase("party");
     later(() => sfx.play("wind"), 1300); // sparkle as the words appear
   };
@@ -50,8 +59,8 @@ export default function Love({ C, toast }) {
       sfx.play("shift");
       sfx.play("bloom", gear - 1);
       if (gear === MAX_GEAR && F.enabled !== false) {
-        later(() => setPhase("hiding"), 900);
-        later(celebrate, 1500);
+        finishLater(() => setPhase("hiding"), 900);
+        finishLater(celebrate, 1500);
       }
       return;
     }
@@ -65,8 +74,19 @@ export default function Love({ C, toast }) {
     }
   };
 
+  const previous = () => {
+    if (!car || (phase !== "bloom" && phase !== "hiding" && phase !== "after") || i < 0) return;
+    finishTimers.current.forEach(clearTimeout);
+    finishTimers.current = [];
+    if (phase !== "bloom") setPhase("bloom");
+    sfx.play("shift");
+    const k = i - 1;
+    setI(k); setSwap(true);
+    later(() => { setText(k < 0 ? theme.loveIntro : reasons[k]); setSwap(false); }, 300);
+  };
+
   const closeParty = () => {
-    if (closing) return;
+    if (closing || !fireworksComplete) return;
     setClosing(true);
     later(() => { setPhase("after"); setClosing(false); }, 650);
   };
@@ -86,7 +106,7 @@ export default function Love({ C, toast }) {
       <div className="love">
         {n > 0 && theme.id === "car" && (
           <div className={`cockpit s ${phase !== "bloom" ? "gone" : ""}`} style={st(0)}>
-            <div className="gauge-tap" onClick={next} role="button" aria-label="Next reason"><Gauge gear={i + 1} n={MAX_GEAR} /></div>
+            <div className="gauge-tap" onClick={next} role="button" aria-label="Shift to next gear"><Gauge gear={i + 1} n={MAX_GEAR} /></div>
           </div>
         )}
         {n > 0 && theme.id !== "car" && (
@@ -107,21 +127,37 @@ export default function Love({ C, toast }) {
             </div>
           </div>
         )}
-        <button className="tag paper s" style={st(1)} onClick={next}>
-          <p className="eyebrow gold">{theme.loveEyebrow}</p>
-          <p className={swap ? "swap" : ""}>{text}</p>
-          {small && <small>{small}</small>}
-        </button>
+        <div className="love-card s" style={st(1)}>
+          <button className="tag paper" onClick={next}>
+            <p className="eyebrow gold">{theme.loveEyebrow}</p>
+            <p className={swap ? "swap" : ""}>{text}</p>
+            {small && <small>{small}</small>}
+          </button>
+          {car && n > 0 && (
+            <div className="gear-shifters" data-noswipe aria-label="Gear shifters">
+              <button className="mini shift-down" onClick={previous} disabled={i < 0} aria-label="Shift down">
+                <i className="bolt top-left" /><i className="bolt top-right" />
+                <i className="bolt bottom-left" /><i className="bolt bottom-right" />
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /></svg>
+              </button>
+              <button className="mini shift-up" onClick={next} disabled={i + 1 >= MAX_GEAR} aria-label="Shift up">
+                <i className="bolt top-left" /><i className="bolt top-right" />
+                <i className="bolt bottom-left" /><i className="bolt bottom-right" />
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+              </button>
+            </div>
+          )}
+        </div>
       </div>
 
       {phase === "party" && (
         <div className={`finale ${closing ? "closing" : ""}`} onClick={closeParty} data-noswipe role="dialog" aria-label={F.title || "Happy Birthday"}>
-          <Fireworks key={round} reduce={reduce} />
+          <Fireworks key={round} reduce={reduce} onComplete={onFireworksComplete} />
           <div className="hb">
             {F.eyebrow && <p className="hb-eyebrow">{F.eyebrow}</p>}
             <h2 className="hb-title">{F.title || "Happy Birthday"}</h2>
             {F.subtitle && <p className="hb-sub">{F.subtitle}</p>}
-            <small className="hb-tap">Tap anywhere to continue</small>
+            <small className="hb-tap">{fireworksComplete ? "Tap anywhere to continue" : "Enjoy the fireworks"}</small>
           </div>
         </div>
       )}
