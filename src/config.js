@@ -24,7 +24,7 @@ export const CONFIG = {
   letter: {
     greeting: "Happy Birthday Vigneshwaran",
     paragraphs: [
-      "Another year, another chapter — and you've written this one with so much grit and heart.",
+      "Another year, another chapter — and I've written this one with so much grit and heart.",
       "Look at how far you've come: the goals you chased, the risks you took, the things you learned the hard way and kept going anyway.",
       "This little collection is a reminder of all of it, and of everything still ahead of you. Take your time and open each piece."
     ],
@@ -56,8 +56,8 @@ export const CONFIG = {
 
   photos: [                         // "Memories" — leave src "" for a soft placeholder
     { src: "photos/image1.jpeg", caption: "My favorite memory" },
-    { src: "photos/image2.jpeg", caption: "first day at work" },
-    { src: "photos/image3.jpeg", caption: "last birthday" }
+    { src: "photos/image2.jpeg", caption: "Varkala" },
+    { src: "photos/image3.jpeg", caption: "Vagamon" }
   ],
 
   // "Your day" — the birthday (YYYY-MM-DD); the counter shows days lived so far
@@ -84,9 +84,8 @@ export const CONFIG = {
   music: {
     volume: 0.7,
     tracks: [
-      { src: "music/shaitaan.mp3", title: "Shaitaan", artist: "Anirudh Ravichander, Romy, Vivek, Super Subu" },
       { src: "music/tiger-muthuvel-pandian.mp3", title: "Tiger Muthuvel Pandian", artist: "Anirudh Ravichander, M.S Krsna" },
-      { src: "music/Ashley’s Flashback (Climax Scene) Re-Imagined Bethlehem Kudumba Unit Mr. Manglish.mp3", title: "Ashley’s Flashback (Climax Scene) Re-Imagined", artist: "Bethlehem Kudumba Unit, Mr. Manglish" }
+      { src: "music/shaitaan.mp3", title: "Shaitaan", artist: "Anirudh Ravichander, Romy, Vivek, Super Subu" }
     ]
   },
 

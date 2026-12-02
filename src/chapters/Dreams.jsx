@@ -8,9 +8,11 @@ import { theme, label } from "../themes.js";
 function RoadSigns({ D }) {
   const [k, setK] = useState(-1);
   const [passing, setPassing] = useState(null);
-  const sign = (j) => j < 0
-    ? { exit: "THE ROAD AHEAD", text: D.length ? "Tap the sign to see what's coming" : "Wishes will appear here" }
-    : { exit: `EXIT ${j + 1}`, text: D[j % D.length] };
+  const sign = (j) => {
+    if (j < 0) return { exit: "THE ROAD AHEAD", text: D.length ? "Tap the sign to see what's coming" : "Wishes will appear here" };
+    const index = j % D.length;
+    return { exit: `EXIT ${index + 1}`, text: D[index] };
+  };
   const next = () => {
     if (!D.length || passing) return;
     sfx.play("passby"); sfx.play("wind");
